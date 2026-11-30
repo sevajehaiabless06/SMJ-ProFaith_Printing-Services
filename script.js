@@ -5,7 +5,7 @@
    1. Current year in footer
    2. Mobile navigation toggle
    3. Scroll-reveal animations
-   4. Inquiry form validation
+   4. Inquiry form validation (+ prefill from the service recommender)
    5. FAQ accordion
    6. Hero logo lightbox
    7. Price list toggle
@@ -127,6 +127,27 @@ function setupInquiryForm() {
     if (!form) return;
 
     const statusElement = document.getElementById("form-status");
+
+
+    // Prefill from the Products & Services recommender
+    // (contact.html?service=Tote%20Bag&request=...)
+    const params = new URLSearchParams(window.location.search);
+    const prefillText = params.get("request");
+    const prefillService = params.get("service");
+
+    if (prefillText && form.elements.details) {
+        form.elements.details.value = prefillText.slice(0, 400);
+    }
+
+    if (prefillService && form.elements.service) {
+        const match = Array.from(form.elements.service.options).find((option) =>
+            option.value.toLowerCase() === prefillService.toLowerCase() ||
+            option.textContent.trim().toLowerCase() === prefillService.toLowerCase()
+        );
+
+        if (match) form.elements.service.value = match.value;
+    }
+
 
     const rules = {
         name: {
