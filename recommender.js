@@ -83,13 +83,14 @@
   /* ------------------------------------------------------------------
      Elements
      ------------------------------------------------------------------ */
-  const input = document.getElementById("recommender-input");
-  const submitBtn = document.getElementById("recommender-submit");
-  const clearBtn = document.getElementById("recommender-clear");
-  const counter = document.getElementById("recommender-count");
-  const result = document.getElementById("recommender-result");
+  const form = document.getElementById("recommenderForm");
+  const input = document.getElementById("needs");
+  const submitBtn = form && form.querySelector('button[type="submit"]');
+  const clearBtn = document.getElementById("clearBtn");
+  const counter = document.getElementById("charCount");
+  const result = document.getElementById("recommenderResult");
 
-  if (!input || !submitBtn || !clearBtn || !counter || !result) return;
+  if (!form || !input || !submitBtn || !clearBtn || !counter || !result) return;
 
   /* ------------------------------------------------------------------
      Matching
@@ -147,9 +148,20 @@
     return a;
   }
 
+  function priceListButton(src) {
+    const button = el("button", "price-list-trigger", "View price list ↗");
+    button.type = "button";
+    button.setAttribute("data-price-list-open", "");
+    button.setAttribute("data-price-list-src", src);
+    button.setAttribute("aria-controls", "priceListModal");
+    button.setAttribute("aria-expanded", "false");
+    return button;
+  }
+
   function showMessage(text, isError) {
     result.innerHTML = "";
     result.appendChild(el("p", "recommender-message" + (isError ? " is-error" : ""), text));
+    result.hidden = false;
   }
 
   function renderResults(matches) {
@@ -158,46 +170,25 @@
 
     result.innerHTML = "";
 
-    const panel = el("div", "recommender-panel");
-    panel.appendChild(el("h3", "recommender-heading", "Recommended for you"));
-    panel.appendChild(el("p", "recommender-subtext",
-      "Based on what you described, these are the products and services we offer that may fit your needs:"));
+    result.appendChild(el("h3", null, "Recommended for you"));
+    const list = el("ul");
 
-    const list = el("div", "recommender-cards");
-
-    matches.forEach(function (m, index) {
-      const card = el("article", "recommender-card");
-
-      if (index === 0) card.appendChild(el("span", "recommender-badge", "Best match"));
-
-      card.appendChild(el("h4", "recommender-card-title", m.item.name));
-      card.appendChild(el("p", "recommender-card-text", m.item.description));
-
-      const why = m.matched.slice(0, 3).join(", ");
-      card.appendChild(el("p", "recommender-why", "Matched: " + why));
-
-      const links = el("div", "recommender-links");
-
+    matches.forEach(function (m) {
+      const item = el("li", null, m.item.name);
       if (m.item.priceList) {
-        links.appendChild(link(m.item.priceList, "View price list ↗", true));
+        item.appendChild(priceListButton(m.item.priceList));
       }
-
-      links.appendChild(
-        link("contact.html?service=" + encodeURIComponent(m.item.name) + "&request=" + requestText, "Inquire →", false)
-      );
-
-      card.appendChild(links);
-      list.appendChild(card);
+      list.appendChild(item);
     });
 
-    panel.appendChild(list);
+    result.appendChild(list);
 
-    const cta = el("p", "recommender-note",
-      "These are suggestions only. Final details, sizes, and pricing are confirmed with SMJ Profaith Printing Services. ");
+    result.appendChild(el("p", "recommender-note", "These are suggestions only."));
+
+    const cta = el("p", "recommender-note", "For details and pricing, ");
     cta.appendChild(link("contact.html?request=" + requestText, "Contact us to confirm your order →", false));
-    panel.appendChild(cta);
-
-    result.appendChild(panel);
+    result.appendChild(cta);
+    result.hidden = false;
   }
 
   function renderNoMatch() {
@@ -205,23 +196,20 @@
 
     result.innerHTML = "";
 
-    const panel = el("div", "recommender-panel");
-    panel.appendChild(el("h3", "recommender-heading", "We couldn't find an exact match"));
-    panel.appendChild(el("p", "recommender-subtext",
-      "We couldn't match your request to our listed products and services. Here is what we currently offer:"));
+    result.appendChild(el("h3", null, "We couldn't find an exact match"));
+    result.appendChild(el("p", null, "Here is what we currently offer:"));
 
-    const chips = el("ul", "recommender-chips");
+    const chips = el("ul");
     CATALOG.forEach(function (item) {
       chips.appendChild(el("li", null, item.name));
     });
-    panel.appendChild(chips);
+    result.appendChild(chips);
 
     const cta = el("p", "recommender-note",
-      "Not sure if we can do it? Send us your request and we'll let you know. ");
-    cta.appendChild(link("contact.html?request=" + requestText, "Contact us →", false));
-    panel.appendChild(cta);
-
-    result.appendChild(panel);
+      "Not sure if we can do it? ");
+    cta.appendChild(link("contact.html?request=" + requestText, "Contact us and we'll let you know →", false));
+    result.appendChild(cta);
+    result.hidden = false;
   }
 
   /* ------------------------------------------------------------------
@@ -229,6 +217,12 @@
      ------------------------------------------------------------------ */
   function submit() {
     const text = input.value.trim();
+
+    if (!text) {
+      showMessage("Please describe what you need so we can suggest suitable products and services.", true);
+      input.focus();
+      return;
+    }
 
     if (text.length < 3) {
       showMessage("Please tell us what you need first.", true);
@@ -253,23 +247,27 @@
     }, 400);
   }
 
-  submitBtn.addEventListener("click", submit);
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    submit();
+  });
 
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      submit();
+      form.requestSubmit();
     }
   });
 
   input.addEventListener("input", function () {
-    counter.textContent = input.value.length + " / " + input.maxLength;
+    counter.textContent = input.value.length;
   });
 
   clearBtn.addEventListener("click", function () {
     input.value = "";
-    counter.textContent = "0 / " + input.maxLength;
+    counter.textContent = "0";
     result.innerHTML = "";
+    result.hidden = true;
     input.focus();
   });
 })();

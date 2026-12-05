@@ -178,9 +178,10 @@
 
 
         <div class="rate-list-toggle">
-          <a class="btn btn-primary" href="services.html#price-lists">
+          <button class="btn btn-primary" type="button" data-price-list-open
+            aria-controls="priceListModal" aria-expanded="false">
             View Price Lists
-          </a>
+          </button>
         </div>
 
       </div>
@@ -317,6 +318,17 @@
 
   </footer>
 
+  <div class="price-list-modal" id="priceListModal" aria-hidden="true">
+    <div class="price-list-modal-card" role="dialog" aria-modal="true" aria-labelledby="priceListTitle">
+      <button class="price-list-modal-close" type="button" aria-label="Close Price List">&times;</button>
+      <h2 id="priceListTitle">Price List</h2>
+      <label for="priceListSelect">Choose a product or service</label>
+      <select id="priceListSelect">
+        <option value="">Select a price list</option>
+      </select>
+      <img id="priceListImage" alt="" hidden>
+    </div>
+  </div>
 
   <!-- JavaScript -->
   <script src="script.js"></script>

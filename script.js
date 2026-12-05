@@ -8,7 +8,7 @@
    4. Inquiry form validation (+ prefill from the service recommender)
    5. FAQ accordion
    6. Hero logo lightbox
-   7. Price list toggle
+   7. Price list toggle and modal
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setupFaqAccordion();
     setupLogoLightbox();
     setupPriceListToggle();
+    setupPriceListModal();
 });
 
 
@@ -512,5 +513,94 @@ function setupPriceListToggle() {
 
         toggle.setAttribute("aria-expanded", String(!isExpanded));
         toggle.textContent = isExpanded ? "See more" : "See less";
+    });
+}
+
+function setupPriceListModal() {
+    const modal = document.getElementById("priceListModal");
+    const closeButton = modal && modal.querySelector(".price-list-modal-close");
+    const select = modal && modal.querySelector("#priceListSelect");
+    const image = modal && modal.querySelector("#priceListImage");
+
+    if (!modal || !closeButton || !select || !image) return;
+
+    const priceLists = [
+        ["Sintra Board", "assets/service-rates/sintra-board.jpg"],
+        ["Tote Bag", "assets/service-rates/tote-bag.jpg"],
+        ["Ring Bind & Document Print", "assets/service-rates/ring-bind-document-print.jpg"],
+        ["Ref Magnet", "assets/service-rates/ref-magnet.jpg"],
+        ["Business Card", "assets/service-rates/business-card.jpg"],
+        ["Invitation", "assets/service-rates/invitation.jpg"],
+        ["Tag / Card", "assets/service-rates/tag-card.jpg"],
+        ["Sticker", "assets/service-rates/sticker.jpg"],
+        ["Tarpaulin", "assets/service-rates/tarpaulin.jpg"],
+        ["Photo Print", "assets/service-rates/photo-print.jpg"]
+    ];
+
+    priceLists.forEach(([name, src]) => {
+        const option = document.createElement("option");
+        option.value = src;
+        option.textContent = name;
+        select.appendChild(option);
+    });
+
+    let activeTrigger = null;
+
+    function updateImage() {
+        const selected = priceLists.find((item) => item[1] === select.value);
+
+        image.hidden = !selected;
+
+        if (selected) {
+            image.src = selected[1];
+            image.alt = `${selected[0]} price list`;
+        } else {
+            image.removeAttribute("src");
+            image.alt = "";
+        }
+    }
+
+    function openModal(trigger) {
+        activeTrigger = trigger;
+        select.value = trigger.getAttribute("data-price-list-src") || "";
+        updateImage();
+
+        trigger.setAttribute("aria-expanded", "true");
+        modal.classList.add("active");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("modal-open");
+        setTimeout(() => {
+            if (modal.classList.contains("active")) closeButton.focus();
+        }, 50);
+    }
+
+    function closeModal() {
+        modal.classList.remove("active");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("modal-open");
+
+        if (activeTrigger) {
+            activeTrigger.setAttribute("aria-expanded", "false");
+            activeTrigger.focus();
+            activeTrigger = null;
+        }
+    }
+
+    select.addEventListener("change", updateImage);
+    closeButton.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal();
+    });
+
+    document.addEventListener("click", (event) => {
+        const trigger = event.target.closest("[data-price-list-open]");
+        if (trigger) openModal(trigger);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && modal.classList.contains("active")) {
+            closeModal();
+        }
     });
 }
